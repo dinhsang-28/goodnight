@@ -37,9 +37,16 @@
     // Ngày bắt đầu tính "Đêm thứ 1" theo giờ địa phương (định dạng YYYY-MM-DD)
     const START_DATE = '2026-12-16';
 
+    // Thời gian chờ (mili-giây) sau khi chạy xong hết chữ rồi hiện thiệp tạm biệt 8 ảnh
+    const BYE_CARD_DELAY_MS = 2000;
+
+    // Nội dung thiệp tạm biệt (xuất hiện sau khi đọc xong lời chúc)
+    const BYE_CARD_LINE_1 = 'Bái bai cô bé nhỏ nhắn xinh xinh dễ thương nha';
+    const BYE_CARD_LINE_2 = 'yêu…… thương 😍';
+
     // 30 lời chúc ngủ ngon (mỗi ngày hiển thị 1 câu, hết 30 câu tự quay lại câu 1)
     const WISHES = [
-      'Hôm nay thế giới ngoài kia có hơi ồn ào thì kệ nó nhé, giờ là lúc cô bé cuộn tròn trong chăn ấm rồi, có tui luôn giữ bình yên cho cô bé đây.\nNgủ thật thật ngon nhé cô bé.\nCô bé dễ thương lắm í nha 🌙💗',
+      'Ngủ ngon nha cô bé, ngày hôm nay có thể mệt, nhưng tui mong giấc mơ đêm nay sẽ thật ngọt ngào, thật dịu dàng như chính cô bé vậy.\nNgủ thật thật ngon nhé cô bé.\nCô bé dễ thương lắm í nha 🌙💗',
       'Cô bé đã cố gắng thật nhiều suốt cả ngày dài rồi, tui tự hào về cô bé lắm, tối nay gác hết muộn phiền sang một bên nhé.\nNgủ thật thật ngon nhé cô bé.\nCô bé dễ thương lắm í nha ✨🧸',
       'Đêm xuống trời se lạnh, tự dưng tui lại nhớ giọng nói và cái ôm của cô bé đến lạ, để tui sang thăm cô bé trong giấc mơ nhé.\nNgủ thật thật ngon nhé cô bé.\nCô bé dễ thương lắm í nha 🥰💖',
       'Cảm ơn cô bé vì đã bước vào cuộc đời tui và làm mọi ngày bình thường trở nên thật dịu dàng.\nNgủ thật thật ngon nhé cô bé.\nCô bé dễ thương lắm í nha 🌸💕',
@@ -286,25 +293,32 @@
       transition: opacity 0.4s ease;
     }
 
-    /* Trạng thái khi bấm vào mặt trăng: ẩn chữ, trăng phóng to tràn màn hình */
+    /* Trạng thái khi bấm vào mặt trăng: mặt trăng và chữ tan mịn vào vườn hoa */
     #intro-screen.is-opening .intro-lead,
     #intro-screen.is-opening .intro-hint,
     #intro-screen.is-opening .moon-ripple {
       opacity: 0 !important;
+      transform: translateY(-8px);
       animation: none;
-      transition: opacity 0.35s ease;
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s ease;
     }
 
     #intro-screen.is-opening .moon-btn {
       animation: none;
-      transform: scale(15);
+      opacity: 0;
+      transform: scale(1.38);
+      filter: blur(8px);
       box-shadow:
-        0 0 90px var(--moon-cream),
-        0 0 180px rgba(246, 239, 216, 0.95);
-      transition: transform 0.95s cubic-bezier(0.55, 0.04, 0.68, 0.53), box-shadow 0.65s ease;
+        0 0 85px rgba(255, 158, 196, 0.9),
+        0 0 150px rgba(184, 169, 255, 0.8);
+      transition:
+        opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.85s ease,
+        box-shadow 0.8s ease;
     }
 
-    /* Lớp hình nền đầy hoa hiện khoảng 1 giây khi chuyển cảnh */
+    /* Lớp background hoa có chuyển động bung nở và rẽ màn mượt mà sang lời chúc */
     #flash-overlay {
       position: fixed;
       inset: 0;
@@ -312,10 +326,9 @@
       pointer-events: none;
       opacity: 0;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 45%, #fffaf4 0%, #ffe3f0 48%, #ebd9ff 100%);
-      transform: scale(1.07);
-      transition: opacity 0.45s ease, transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: opacity, transform;
+      background: transparent;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity;
     }
 
     #flower-canvas {
@@ -328,13 +341,11 @@
 
     #flash-overlay.is-bright {
       opacity: 1;
-      transform: scale(1);
     }
 
     #flash-overlay.is-fading {
       opacity: 0;
-      transform: scale(1.03);
-      transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1), transform 0.95s ease;
+      transition: opacity 1.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* =========================================================
@@ -346,7 +357,7 @@
       z-index: 1;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.7s ease;
+      transition: opacity 1.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     #main-screen.is-visible {
@@ -451,8 +462,12 @@
         0 0 42px rgba(184, 169, 255, 0.16),
         inset 0 1px 0 rgba(255, 255, 255, 0.22);
       opacity: 0;
-      transform: translateY(18px) scale(0.97);
-      transition: opacity 0.85s ease 0.15s, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+      transform: translateY(24px) scale(0.95);
+      filter: blur(0px);
+      transition:
+        opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.18s,
+        transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.18s,
+        filter 1s ease 0.18s;
     }
 
     #main-screen.is-visible .glass-card {
@@ -614,6 +629,339 @@
     }
 
     /* =========================================================
+       THIỆP TẠM BIỆT GHÉP 8 ẢNH TREO DÂY RỚT TỪ TRÊN XUỐNG
+       ========================================================= */
+    /* Bước 1: Thẻ lời chúc mờ dần rồi biến mất trước khi thiệp treo rớt xuống */
+    #main-screen.is-hiding-wish .glass-card,
+    #main-screen.show-bye .glass-card {
+      opacity: 0;
+      transform: translateY(14px) scale(0.95);
+      filter: blur(5px);
+      pointer-events: none;
+      transition:
+        opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0s,
+        transform 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0s,
+        filter 1.15s ease 0s;
+    }
+
+    .reopen-bye-btn {
+      margin-top: 0.85rem;
+      padding: 0.42rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 158, 196, 0.42);
+      background: rgba(255, 158, 196, 0.14);
+      color: var(--moon-cream);
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      font-weight: 400;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      margin-inline: auto;
+      box-shadow: 0 0 16px rgba(255, 158, 196, 0.22);
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .reopen-bye-btn.is-available {
+      display: inline-flex;
+    }
+
+    .reopen-bye-btn:hover {
+      transform: scale(1.04);
+      background: rgba(255, 158, 196, 0.24);
+    }
+
+    .reopen-bye-btn:focus-visible,
+    .bye-back-btn:focus-visible,
+    .polaroid-item:focus-visible {
+      outline: 2.5px solid var(--pink);
+      outline-offset: 4px;
+    }
+
+    .bye-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      display: grid;
+      place-items: center;
+      padding:
+        max(3.6rem, calc(env(safe-area-inset-top) + 2.6rem))
+        0.9rem
+        max(0.85rem, env(safe-area-inset-bottom));
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    #main-screen.show-bye .bye-layer {
+      opacity: 1;
+    }
+
+    /* Cụm dây treo + móc nơ + thiệp rớt từ mép trên xuống và đung đưa nhẹ */
+    .bye-hanger {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-origin: 50% -38vh;
+      transform: translateY(-115vh) rotate(-2.2deg);
+      transition: transform 0.6s cubic-bezier(0.55, 0.06, 0.68, 0.19);
+      will-change: transform;
+    }
+
+    #main-screen.show-bye .bye-hanger {
+      animation:
+        byeDropDown 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+        byePendulumSway 4.8s ease-in-out 1.35s infinite;
+    }
+
+    /* Sợi dây lụa phát sáng nối từ đỉnh màn hình xuống thiệp */
+    .bye-string {
+      position: absolute;
+      bottom: calc(100% - 4px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 2.5px;
+      height: 68vh;
+      border-radius: 999px;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(184, 169, 255, 0.35) 0%,
+        rgba(255, 158, 196, 0.85) 55%,
+        var(--moon-cream) 100%
+      );
+      box-shadow:
+        0 0 10px rgba(255, 158, 196, 0.65),
+        0 0 20px rgba(246, 239, 216, 0.45);
+    }
+
+    /* Các hạt ngọc sáng nhỏ đính trên sợi dây */
+    .string-bead {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, var(--moon-cream) 60%, var(--pink));
+      box-shadow: 0 0 10px rgba(255, 158, 196, 0.85);
+    }
+
+    .string-bead.b1 { bottom: 20px; }
+    .string-bead.b2 { bottom: 48px; width: 5px; height: 5px; opacity: 0.9; }
+    .string-bead.b3 { bottom: 78px; width: 4.5px; height: 4.5px; opacity: 0.78; }
+
+    /* Chiếc nơ nhỏ buộc ở đầu thiệp nơi nối với sợi dây */
+    .bye-clasp {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      font-size: 1.35rem;
+      line-height: 1;
+      pointer-events: none;
+      filter: drop-shadow(0 0 12px rgba(255, 158, 196, 0.85));
+    }
+
+    .bye-card {
+      position: relative;
+      width: min(93vw, 420px);
+      padding: clamp(1.15rem, 3.6vw, 1.5rem) clamp(1rem, 3.6vw, 1.5rem) clamp(1rem, 3.2vw, 1.35rem);
+      border-radius: 28px;
+      text-align: center;
+      pointer-events: none;
+      background: linear-gradient(
+        150deg,
+        rgba(34, 24, 82, 0.78) 0%,
+        rgba(14, 18, 56, 0.84) 100%
+      );
+      backdrop-filter: blur(20px) saturate(145%);
+      -webkit-backdrop-filter: blur(20px) saturate(145%);
+      border: 1px solid rgba(255, 190, 218, 0.36);
+      box-shadow:
+        0 26px 64px rgba(3, 5, 22, 0.68),
+        0 0 48px rgba(255, 158, 196, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    }
+
+    #main-screen.show-bye .bye-card {
+      pointer-events: auto;
+    }
+
+    .bye-card::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1.2px;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 158, 196, 0.62),
+        rgba(246, 239, 216, 0.45),
+        rgba(184, 169, 255, 0.52)
+      );
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .bye-ribbon {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.28rem 0.85rem;
+      border-radius: 999px;
+      font-size: clamp(0.72rem, 2.8vw, 0.8rem);
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      color: var(--moon-cream);
+      background: linear-gradient(135deg, rgba(255, 158, 196, 0.28), rgba(184, 169, 255, 0.26));
+      border: 1px solid rgba(255, 188, 218, 0.42);
+      box-shadow: 0 0 18px rgba(255, 158, 196, 0.28);
+    }
+
+    /* Lưới ghép 8 ảnh Polaroid kiểu 3 - 2 - 3 với trái tim phát sáng ở tâm */
+    .bye-collage {
+      margin-top: clamp(0.75rem, 2.2vh, 1rem);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(7px, 2.2vw, 11px);
+      align-items: center;
+      justify-items: center;
+    }
+
+    .polaroid-item {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: clamp(78px, 24vw, 108px);
+      padding: 4px 4px 12px;
+      border: none;
+      border-radius: 11px;
+      cursor: pointer;
+      background: linear-gradient(160deg, #fffefb 0%, var(--moon-cream) 100%);
+      box-shadow:
+        0 8px 18px rgba(4, 6, 26, 0.48),
+        0 0 16px rgba(255, 158, 196, 0.28);
+      transform: rotate(var(--tilt, 0deg));
+      transition:
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.35s ease,
+        z-index 0s;
+    }
+
+    .polaroid-item:hover {
+      transform: rotate(0deg) scale(1.06);
+      box-shadow:
+        0 12px 24px rgba(4, 6, 26, 0.56),
+        0 0 24px rgba(255, 158, 196, 0.5);
+    }
+
+    .polaroid-item.is-popped {
+      z-index: 20;
+      transform: rotate(0deg) scale(1.62);
+      box-shadow:
+        0 18px 36px rgba(4, 6, 26, 0.72),
+        0 0 32px rgba(255, 158, 196, 0.75);
+    }
+
+    .polaroid-frame {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 7px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 35% 30%, #2b347a 0%, var(--bg-night) 70%);
+    }
+
+    .polaroid-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    .polaroid-sticker {
+      position: absolute;
+      bottom: 1px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.62rem;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    /* Trái tim phát sáng ở trung tâm khung ghép 8 ảnh */
+    .collage-heart {
+      width: clamp(56px, 16vw, 76px);
+      height: clamp(56px, 16vw, 76px);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: clamp(1.65rem, 5.5vw, 2.2rem);
+      background: radial-gradient(
+        circle at 38% 35%,
+        rgba(255, 194, 224, 0.42) 0%,
+        rgba(184, 169, 255, 0.24) 62%,
+        rgba(20, 26, 74, 0.35) 100%
+      );
+      border: 1px solid rgba(255, 186, 218, 0.45);
+      box-shadow:
+        0 0 24px rgba(255, 158, 196, 0.5),
+        inset 0 0 14px rgba(246, 239, 216, 0.3);
+      animation: heartBeat 2.2s ease-in-out infinite;
+    }
+
+    .bye-message {
+      margin-top: clamp(0.85rem, 2.4vh, 1.15rem);
+      font-size: clamp(0.92rem, 3.6vw, 1.04rem);
+      font-weight: 400;
+      line-height: 1.55;
+      color: rgba(246, 239, 216, 0.96);
+      text-shadow: 0 2px 14px rgba(184, 169, 255, 0.42);
+    }
+
+    .bye-love {
+      margin-top: 0.2rem;
+      font-family: var(--font-title);
+      font-size: clamp(1.85rem, 7.6vw, 2.45rem);
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--pink);
+      text-shadow:
+        0 0 22px rgba(255, 158, 196, 0.65),
+        0 0 38px rgba(184, 169, 255, 0.35);
+    }
+
+    .bye-back-btn {
+      margin-top: clamp(0.6rem, 1.8vh, 0.85rem);
+      padding: 0.38rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid rgba(246, 239, 216, 0.26);
+      background: rgba(184, 169, 255, 0.14);
+      color: rgba(246, 239, 216, 0.9);
+      font-family: var(--font-body);
+      font-size: 0.76rem;
+      font-weight: 300;
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.25s ease;
+    }
+
+    .bye-back-btn:hover {
+      background: rgba(184, 169, 255, 0.26);
+      transform: scale(1.03);
+    }
+
+    /* =========================================================
        KEYFRAMES HOẠT ẢNH
        ========================================================= */
     @keyframes fadeRise {
@@ -665,6 +1013,53 @@
       }
     }
 
+    @keyframes heartBeat {
+      0%, 100% {
+        transform: scale(1);
+      }
+      45% {
+        transform: scale(1.1);
+      }
+      60% {
+        transform: scale(1.02);
+      }
+      75% {
+        transform: scale(1.08);
+      }
+    }
+
+    /* Hiệu ứng thiệp treo dây rớt xuống nhẹ nhàng có độ nảy đàn hồi */
+    @keyframes byeDropDown {
+      0% {
+        transform: translateY(-115vh) rotate(-2.5deg);
+      }
+      58% {
+        transform: translateY(22px) rotate(1.7deg);
+      }
+      76% {
+        transform: translateY(-9px) rotate(-0.9deg);
+      }
+      89% {
+        transform: translateY(4px) rotate(0.45deg);
+      }
+      100% {
+        transform: translateY(0) rotate(0deg);
+      }
+    }
+
+    /* Hiệu ứng đung đưa dịu nhẹ như tấm thiệp treo trong gió đêm */
+    @keyframes byePendulumSway {
+      0%, 100% {
+        transform: translateY(0) rotate(0deg);
+      }
+      25% {
+        transform: translateY(0) rotate(1.15deg);
+      }
+      75% {
+        transform: translateY(0) rotate(-1.15deg);
+      }
+    }
+
     /* Tối ưu cho màn hình điện thoại thấp */
     @media (max-height: 640px) {
       .moon-stage {
@@ -678,6 +1073,25 @@
       .wish-stage {
         min-height: 4em;
       }
+      .bye-layer {
+        padding-top: 2.4rem;
+      }
+      .bye-card {
+        padding: 0.95rem 0.9rem 0.85rem;
+        border-radius: 22px;
+      }
+      .polaroid-item {
+        max-width: 72px;
+        padding: 3px 3px 9px;
+      }
+      .collage-heart {
+        width: 50px;
+        height: 50px;
+        font-size: 1.45rem;
+      }
+      .bye-love {
+        font-size: 1.65rem;
+      }
     }
 
     /* Tôn trọng tùy chọn giảm chuyển động của người dùng */
@@ -686,8 +1100,14 @@
       .intro-hint,
       .moon-btn,
       .moon-ripple,
-      .wish-cursor {
+      .wish-cursor,
+      .collage-heart,
+      .bye-hanger {
         animation: none !important;
+      }
+
+      .bye-hanger {
+        transform: none !important;
       }
 
       .intro-lead span,
@@ -739,7 +1159,7 @@
         type="button"
         id="moon-btn"
         class="moon-btn"
-        aria-label="Chạm vào mặt trăng để mở lời chúc ngủ ngon"
+        aria-label="Chạm vào mặt trăng để mở lời chúc mà tui dành cho cô bé"
       >
         <span class="crater c1" aria-hidden="true"></span>
         <span class="crater c2" aria-hidden="true"></span>
@@ -751,7 +1171,7 @@
       </button>
     </div>
 
-    <p class="intro-hint">Chạm vào mặt trăng nhé, cô bé</p>
+    <p class="intro-hint">Chạm vào mặt trăng nhé, cô bé dễ thương</p>
   </section>
 
   <!-- Lớp hình nền đầy hoa khi chuyển từ màn hình mở đầu sang trang chính -->
@@ -790,7 +1210,32 @@
 
         <div class="card-divider" aria-hidden="true"></div>
         <p class="card-footer">Mỗi đêm một lời chúc, tui gửi riêng cho cô bé</p>
+        <button type="button" id="reopen-bye-btn" class="reopen-bye-btn">
+          💌 Xem thiệp tạm biệt
+        </button>
       </article>
+    </div>
+
+    <!-- Thiệp thứ hai: treo trên sợi dây rớt xuống, ghép 8 ảnh dễ thương & lời tạm biệt -->
+    <div class="bye-layer" id="bye-layer" aria-hidden="true">
+      <div class="bye-hanger">
+        <div class="bye-string" aria-hidden="true">
+          <span class="string-bead b1"></span>
+          <span class="string-bead b2"></span>
+          <span class="string-bead b3"></span>
+        </div>
+        <div class="bye-clasp" aria-hidden="true">🎀</div>
+
+        <article class="bye-card" aria-live="polite">
+          <div class="bye-ribbon">✨ Gửi cô bé nhỏ nhắn ✨</div>
+          <div class="bye-collage" id="bye-collage" aria-label="Khung ghép 8 ảnh kỷ niệm"></div>
+          <p class="bye-message" id="bye-line-1">Bái bai cô bé nhỏ nhắn xinh xinh dễ thương nha</p>
+          <p class="bye-love" id="bye-line-2">yêu…… thương 😍</p>
+          <button type="button" id="bye-back-btn" class="bye-back-btn">
+            ← Xem lại lời chúc đêm nay
+          </button>
+        </article>
+      </div>
     </div>
   </main>
 
@@ -819,6 +1264,12 @@
       const wishCursor = document.getElementById('wish-cursor');
       const musicBtn = document.getElementById('music-btn');
       const musicIcon = document.getElementById('music-icon');
+      const byeLayer = document.getElementById('bye-layer');
+      const byeCollage = document.getElementById('bye-collage');
+      const byeLine1El = document.getElementById('bye-line-1');
+      const byeLine2El = document.getElementById('bye-line-2');
+      const byeBackBtn = document.getElementById('bye-back-btn');
+      const reopenByeBtn = document.getElementById('reopen-bye-btn');
 
       // Khởi tạo nhạc nền lãng mạn (lặp vô hạn, tăng âm lượng dần cho êm tai)
       const bgMusic = new Audio();
@@ -830,6 +1281,7 @@
       }
       const TARGET_VOLUME = 0.55;
       let musicPlaying = false;
+      let musicShouldPlay = false;
 
       function updateMusicButton() {
         musicBtn.classList.toggle('is-muted', !musicPlaying);
@@ -838,8 +1290,29 @@
         musicIcon.textContent = musicPlaying ? '🎵' : '🔇';
       }
 
-      function startBgMusic() {
+      // Mở khóa quyền phát nhạc trên điện thoại ngay khi chạm mặt trăng nhưng giữ im lặng hoàn toàn
+      function primeBgMusicSilently() {
         if (!bgMusic.src) return;
+        bgMusic.muted = true;
+        bgMusic.volume = 0;
+        const p = bgMusic.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (!musicShouldPlay) {
+              bgMusic.pause();
+              bgMusic.currentTime = 0;
+            }
+          }).catch(() => {});
+        }
+      }
+
+      function startBgMusic(fromBeginning) {
+        if (!bgMusic.src) return;
+        musicShouldPlay = true;
+        bgMusic.muted = false;
+        if (fromBeginning) {
+          bgMusic.currentTime = 0;
+        }
         bgMusic.volume = prefersReducedMotion ? TARGET_VOLUME : 0;
         const playPromise = bgMusic.play();
         if (playPromise && typeof playPromise.then === 'function') {
@@ -861,8 +1334,9 @@
       musicBtn.addEventListener('click', () => {
         if (!bgMusic.src) return;
         if (bgMusic.paused) {
-          startBgMusic();
+          startBgMusic(false);
         } else {
+          musicShouldPlay = false;
           bgMusic.pause();
           musicPlaying = false;
           updateMusicButton();
@@ -957,8 +1431,20 @@
       }
 
       // =========================================================
-      // 3B. VẼ HÌNH NỀN ĐẦY HOA LÃNG MẠN CHO MÀN CHUYỂN CẢNH (~1 GIÂY)
+      // 3B. BACKGROUND HOA CÓ CHUYỂN ĐỘNG (BUNG NỞ, ĐUNG ĐƯA & CÁNH HOA BAY)
       // =========================================================
+      let animatedFlowers = [];
+      let driftingPetals = [];
+      let flowerSparkles = [];
+      let flowerAnimActive = false;
+      let flowerAnimStartMs = 0;
+
+      function easeOutBack(t) {
+        const c1 = 1.65;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+
       function drawLeaf(fCtx, x, y, length, width, angle, color) {
         fCtx.save();
         fCtx.translate(x, y);
@@ -1071,7 +1557,7 @@
         fCtx.restore();
       }
 
-      function renderFlowerBackdrop() {
+      function initFlowerScene() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         flowerCanvas.width = Math.floor(viewportWidth * dpr);
         flowerCanvas.height = Math.floor(viewportHeight * dpr);
@@ -1079,26 +1565,12 @@
         flowerCanvas.style.height = `${viewportHeight}px`;
         flowerCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        // Nền chuyển sắc hồng kem - tím pastel mộng mơ
-        const bgGrad = flowerCtx.createRadialGradient(
-          viewportWidth * 0.5,
-          viewportHeight * 0.45,
-          20,
-          viewportWidth * 0.5,
-          viewportHeight * 0.5,
-          Math.max(viewportWidth, viewportHeight) * 0.8
-        );
-        bgGrad.addColorStop(0, '#fffaf4');
-        bgGrad.addColorStop(0.45, '#ffe0ee');
-        bgGrad.addColorStop(0.78, '#eadbff');
-        bgGrad.addColorStop(1, '#ffc4df');
-        flowerCtx.fillStyle = bgGrad;
-        flowerCtx.fillRect(0, 0, viewportWidth, viewportHeight);
-
-        // Lưới phủ kín hoa khắp màn hình (tràn nhẹ ra ngoài mép để không hở góc)
-        const cell = Math.max(46, Math.min(64, Math.round(Math.min(viewportWidth, viewportHeight) * 0.13)));
+        const cell = Math.max(54, Math.min(76, Math.round(Math.min(viewportWidth, viewportHeight) * 0.155)));
         const cols = Math.ceil(viewportWidth / cell) + 2;
         const rows = Math.ceil(viewportHeight / cell) + 2;
+        const cx = viewportWidth / 2;
+        const cy = viewportHeight / 2;
+        const maxDist = Math.hypot(cx, cy) || 1;
 
         const cherryPalettes = [
           ['#ff7ab3', '#ffb3d3', '#fff4f9'],
@@ -1106,9 +1578,9 @@
           ['#f7a8c8', '#ffe0ec', '#ffffff']
         ];
         const peonyPalettes = [
-          ['rgba(255, 132, 180, 0.88)', 'rgba(255, 182, 212, 0.92)', 'rgba(255, 236, 244, 0.96)'],
-          ['rgba(246, 162, 198, 0.88)', 'rgba(255, 206, 224, 0.92)', 'rgba(255, 246, 235, 0.96)'],
-          ['rgba(196, 174, 255, 0.86)', 'rgba(224, 212, 255, 0.92)', 'rgba(250, 246, 255, 0.96)']
+          ['rgba(255, 132, 180, 0.9)', 'rgba(255, 182, 212, 0.94)', 'rgba(255, 236, 244, 0.98)'],
+          ['rgba(246, 162, 198, 0.9)', 'rgba(255, 206, 224, 0.94)', 'rgba(255, 246, 235, 0.98)'],
+          ['rgba(196, 174, 255, 0.88)', 'rgba(224, 212, 255, 0.94)', 'rgba(250, 246, 255, 0.98)']
         ];
         const lavenderPalettes = [
           ['#9d88ff', '#cbbfff', '#f6f2ff'],
@@ -1116,76 +1588,216 @@
           ['#e8a8d8', '#f8d2ef', '#fff8fc']
         ];
         const leafColors = [
-          'rgba(155, 208, 184, 0.42)',
-          'rgba(176, 198, 228, 0.36)',
-          'rgba(184, 169, 255, 0.32)'
+          'rgba(155, 208, 184, 0.46)',
+          'rgba(176, 198, 228, 0.4)',
+          'rgba(184, 169, 255, 0.36)'
         ];
 
-        const flowers = [];
+        animatedFlowers = [];
+        let idx = 0;
         for (let r = -1; r <= rows; r++) {
           for (let c = -1; c <= cols; c++) {
             const x = c * cell + (Math.random() - 0.5) * cell * 0.72;
             const y = r * cell + (Math.random() - 0.5) * cell * 0.72;
-            const radius = cell * (0.48 + Math.random() * 0.42);
-            const type = Math.floor(Math.random() * 3);
-            flowers.push({
+            const distRatio = Math.hypot(x - cx, y - cy) / maxDist;
+            const type = idx % 3;
+            const palette = type === 0
+              ? cherryPalettes[idx % cherryPalettes.length]
+              : type === 1
+                ? peonyPalettes[idx % peonyPalettes.length]
+                : lavenderPalettes[idx % lavenderPalettes.length];
+
+            animatedFlowers.push({
               x,
               y,
-              radius,
+              radius: cell * (0.48 + Math.random() * 0.4),
               type,
-              rot: Math.random() * Math.PI * 2,
-              alpha: 0.84 + Math.random() * 0.16
+              palette,
+              leafColor: leafColors[idx % leafColors.length],
+              hasSecondLeaf: idx % 2 === 0,
+              baseRot: Math.random() * Math.PI * 2,
+              spinSpeed: (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.45),
+              swayAmp: 4 + Math.random() * 7,
+              swaySpeed: 1.4 + Math.random() * 1.4,
+              swayPhase: Math.random() * Math.PI * 2,
+              // Bung nở lan tỏa từ tâm mặt trăng ra khắp màn hình trong khoảng 1.8 giây đầu
+              bloomDelay: distRatio * 0.78 + Math.random() * 0.22,
+              alpha: 0.86 + Math.random() * 0.14
             });
+            idx++;
           }
         }
 
-        // Trộn thứ tự để các lớp hoa đan xen tự nhiên như vườn hoa
-        for (let i = flowers.length - 1; i > 0; i--) {
+        // Trộn ngẫu nhiên để các lớp hoa đan xen tự nhiên
+        for (let i = animatedFlowers.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
-          const tmp = flowers[i];
-          flowers[i] = flowers[j];
-          flowers[j] = tmp;
+          const tmp = animatedFlowers[i];
+          animatedFlowers[i] = animatedFlowers[j];
+          animatedFlowers[j] = tmp;
         }
 
-        // Lớp 1: Lá mềm ẩn phía sau
-        for (let i = 0; i < flowers.length; i++) {
-          const f = flowers[i];
-          const lc = leafColors[i % leafColors.length];
-          drawLeaf(flowerCtx, f.x, f.y, f.radius * 1.25, f.radius * 0.34, f.rot + 0.4, lc);
-          if (i % 2 === 0) {
-            drawLeaf(flowerCtx, f.x, f.y, f.radius * 1.05, f.radius * 0.3, f.rot + 2.5, lc);
-          }
+        // Cánh hoa bay lả tả xuyên qua màn hình
+        const petalColors = ['#ff9ec4', '#ffc7df', '#f6efd8', '#cbbfff', '#ffd9ea'];
+        const petalCount = Math.max(36, Math.min(62, Math.floor((viewportWidth * viewportHeight) / 11000)));
+        driftingPetals = [];
+        for (let i = 0; i < petalCount; i++) {
+          driftingPetals.push({
+            x: Math.random() * viewportWidth,
+            y: Math.random() * viewportHeight,
+            vx: 45 + Math.random() * 75,
+            vy: 30 + Math.random() * 65,
+            rx: 5 + Math.random() * 6,
+            ry: 3 + Math.random() * 3.5,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() < 0.5 ? -1 : 1) * (1.8 + Math.random() * 2.6),
+            flipPhase: Math.random() * Math.PI * 2,
+            flipSpeed: 3 + Math.random() * 4,
+            color: petalColors[i % petalColors.length],
+            alpha: 0.65 + Math.random() * 0.35
+          });
         }
 
-        // Lớp 2: Vẽ dày đặc các bông hoa phủ kín toàn màn hình
-        for (let i = 0; i < flowers.length; i++) {
-          const f = flowers[i];
-          flowerCtx.globalAlpha = f.alpha;
-          if (f.type === 0) {
-            drawCherryBlossom(flowerCtx, f.x, f.y, f.radius, f.rot, cherryPalettes[i % cherryPalettes.length]);
-          } else if (f.type === 1) {
-            drawPeony(flowerCtx, f.x, f.y, f.radius * 1.05, f.rot, peonyPalettes[i % peonyPalettes.length]);
-          } else {
-            drawLavenderBloom(flowerCtx, f.x, f.y, f.radius * 0.92, f.rot, lavenderPalettes[i % lavenderPalettes.length]);
-          }
-        }
-
-        // Lớp 3: Cánh hoa bay & đốm sáng lung linh tạo chiều sâu
-        flowerCtx.globalAlpha = 1;
-        const sparkleCount = Math.max(40, Math.min(90, Math.floor((viewportWidth * viewportHeight) / 9500)));
+        // Đốm sáng lung linh bay lên giữa rừng hoa
+        const sparkleCount = Math.max(34, Math.min(64, Math.floor((viewportWidth * viewportHeight) / 13000)));
+        flowerSparkles = [];
         for (let i = 0; i < sparkleCount; i++) {
-          const sx = Math.random() * viewportWidth;
-          const sy = Math.random() * viewportHeight;
-          const sr = 2 + Math.random() * 5.5;
-          const sg = flowerCtx.createRadialGradient(sx, sy, 0, sx, sy, sr * 2.2);
-          sg.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
-          sg.addColorStop(0.5, 'rgba(246, 239, 216, 0.45)');
+          flowerSparkles.push({
+            x: Math.random() * viewportWidth,
+            y: Math.random() * viewportHeight,
+            vy: -(24 + Math.random() * 44),
+            r: 2 + Math.random() * 4.5,
+            phase: Math.random() * Math.PI * 2,
+            speed: 3 + Math.random() * 3
+          });
+        }
+      }
+
+      function renderAnimatedFlowers(elapsedSec, dt, isStatic) {
+        flowerCtx.clearRect(0, 0, viewportWidth, viewportHeight);
+
+        const cx = viewportWidth * 0.5;
+        const cy = viewportHeight * 0.5;
+
+        // Nhịp vào mượt (smoothstep) và nhịp rẽ màn hoa mượt mà sau 2.85 giây
+        const inRaw = isStatic ? 1 : Math.max(0, Math.min(1, elapsedSec / 1.05));
+        const inEase = inRaw * inRaw * (3 - 2 * inRaw);
+        const outRaw = isStatic ? 0 : Math.max(0, Math.min(1, (elapsedSec - 2.85) / 1.55));
+        const outEase = outRaw * outRaw * (3 - 2 * outRaw);
+        const masterAlpha = 1 - outEase;
+
+        // Vầng sương hoa pastel tỏa dịu nhẹ rồi tan dần khi rẽ màn
+        const auraAlpha = 0.84 * inEase * masterAlpha;
+        if (auraAlpha > 0.005) {
+          const auraGrad = flowerCtx.createRadialGradient(
+            cx,
+            viewportHeight * 0.48,
+            10,
+            cx,
+            cy,
+            Math.max(viewportWidth, viewportHeight) * 0.8
+          );
+          auraGrad.addColorStop(0, `rgba(255, 246, 249, ${auraAlpha.toFixed(3)})`);
+          auraGrad.addColorStop(0.5, `rgba(255, 212, 232, ${(auraAlpha * 0.8).toFixed(3)})`);
+          auraGrad.addColorStop(1, `rgba(196, 174, 255, ${(auraAlpha * 0.65).toFixed(3)})`);
+          flowerCtx.fillStyle = auraGrad;
+          flowerCtx.fillRect(0, 0, viewportWidth, viewportHeight);
+        }
+
+        // Lớp 1 & 2: Lá mềm và các bông hoa bung nở, đung đưa, rồi nhẹ nhàng rẽ ra hai bên khi vào lời chúc
+        for (let i = 0; i < animatedFlowers.length; i++) {
+          const f = animatedFlowers[i];
+          const localT = isStatic ? 1 : (elapsedSec - f.bloomDelay) / 0.82;
+          if (localT <= 0) continue;
+
+          const bloomScale = localT >= 1 ? 1 : Math.max(0.01, easeOutBack(Math.min(1, localT)));
+          const partScale = 1 + outEase * 0.16;
+          const r = f.radius * bloomScale * partScale;
+
+          const swayX = isStatic ? 0 : Math.sin(elapsedSec * f.swaySpeed + f.swayPhase) * f.swayAmp;
+          const swayY = isStatic ? 0 : Math.cos(elapsedSec * f.swaySpeed * 0.8 + f.swayPhase) * (f.swayAmp * 0.6);
+
+          // Khi chuyển sang lời chúc, các bông hoa dạt nhẹ ra ngoài từ tâm như vén màn hoa
+          const dx = f.x - cx;
+          const dy = f.y - cy;
+          const dist = Math.hypot(dx, dy) || 1;
+          const partPush = outEase * (65 + dist * 0.22);
+          const fx = f.x + swayX + (dx / dist) * partPush;
+          const fy = f.y + swayY + (dy / dist) * partPush - outEase * 18;
+          const rot = isStatic ? f.baseRot : f.baseRot + elapsedSec * f.spinSpeed;
+
+          const alpha = f.alpha * Math.min(1, localT * 1.45) * masterAlpha;
+          if (alpha <= 0.01) continue;
+
+          flowerCtx.globalAlpha = alpha;
+          drawLeaf(flowerCtx, fx, fy, r * 1.2, r * 0.32, rot + 0.4, f.leafColor);
+          if (f.hasSecondLeaf) {
+            drawLeaf(flowerCtx, fx, fy, r * 1.0, r * 0.28, rot + 2.5, f.leafColor);
+          }
+
+          if (f.type === 0) {
+            drawCherryBlossom(flowerCtx, fx, fy, r, rot, f.palette);
+          } else if (f.type === 1) {
+            drawPeony(flowerCtx, fx, fy, r * 1.04, rot, f.palette);
+          } else {
+            drawLavenderBloom(flowerCtx, fx, fy, r * 0.92, rot, f.palette);
+          }
+        }
+
+        // Lớp 3: Cánh hoa rời xoay lật và bay lượn trong gió
+        for (let i = 0; i < driftingPetals.length; i++) {
+          const p = driftingPetals[i];
+          if (!isStatic) {
+            p.x += (p.vx + Math.sin(elapsedSec * 2.4 + p.flipPhase) * 28) * dt;
+            p.y += p.vy * dt;
+            p.rot += p.vRot * dt;
+            p.flipPhase += p.flipSpeed * dt;
+
+            if (p.x > viewportWidth + 20) p.x = -20;
+            if (p.y > viewportHeight + 20) p.y = -20;
+          }
+
+          const flipY = isStatic ? 0.85 : 0.35 + 0.65 * Math.abs(Math.sin(p.flipPhase));
+          const pAlpha = p.alpha * inEase * masterAlpha;
+          if (pAlpha <= 0.01) continue;
+
+          flowerCtx.save();
+          flowerCtx.globalAlpha = pAlpha;
+          flowerCtx.translate(p.x, p.y);
+          flowerCtx.rotate(p.rot);
+          flowerCtx.scale(1, flipY);
+          flowerCtx.fillStyle = p.color;
+          flowerCtx.beginPath();
+          flowerCtx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+          flowerCtx.fill();
+          flowerCtx.restore();
+        }
+
+        // Lớp 4: Đốm sáng lung linh bay lên
+        for (let i = 0; i < flowerSparkles.length; i++) {
+          const s = flowerSparkles[i];
+          if (!isStatic) {
+            s.y += s.vy * dt;
+            if (s.y < -16) {
+              s.y = viewportHeight + 16;
+              s.x = Math.random() * viewportWidth;
+            }
+          }
+          const twinkle = isStatic ? 0.8 : 0.45 + 0.55 * Math.sin(elapsedSec * s.speed + s.phase);
+          const sAlpha = twinkle * inEase * masterAlpha;
+          if (sAlpha <= 0.01) continue;
+
+          flowerCtx.globalAlpha = sAlpha;
+          const sg = flowerCtx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2.2);
+          sg.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+          sg.addColorStop(0.5, 'rgba(246, 239, 216, 0.5)');
           sg.addColorStop(1, 'rgba(255, 158, 196, 0)');
           flowerCtx.fillStyle = sg;
           flowerCtx.beginPath();
-          flowerCtx.arc(sx, sy, sr * 2.2, 0, Math.PI * 2);
+          flowerCtx.arc(s.x, s.y, s.r * 2.2, 0, Math.PI * 2);
           flowerCtx.fill();
         }
+
+        flowerCtx.globalAlpha = 1;
       }
 
       function resizeCanvas() {
@@ -1200,7 +1812,7 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         createStars();
-        renderFlowerBackdrop();
+        initFlowerScene();
         clampOrbsToViewport();
 
         if (prefersReducedMotion) {
@@ -1468,10 +2080,136 @@
       let typewriterIndex = 0;
       let nextCharAt = 0;
 
+      // =========================================================
+      // 5B. THIỆP TẠM BIỆT GHÉP 8 ẢNH (HIỆN SAU KHI HẾT CHỮ 8 GIÂY)
+      // =========================================================
+      let byeCardTimer = null;
+      let byeStepTimer = null;
+
+      function buildByeCollage() {
+        if (typeof BYE_CARD_LINE_1 === 'string') {
+          byeLine1El.textContent = BYE_CARD_LINE_1;
+        }
+        if (typeof BYE_CARD_LINE_2 === 'string') {
+          byeLine2El.textContent = BYE_CARD_LINE_2;
+        }
+
+        const eightPhotos = (Array.isArray(PHOTOS) ? PHOTOS : []).slice(0, 8);
+        const tilts = ['-4.5deg', '2deg', '4.2deg', '-3.2deg', '3.5deg', '-2.8deg', '2.6deg', '-4deg'];
+        const stickers = ['💗', '✨', '🌸', '🎀', '🌷', '💫', '🫶', '💖'];
+
+        byeCollage.innerHTML = '';
+
+        // Xếp 9 ô lưới 3x3: 8 ảnh xung quanh + trái tim phát sáng ở ô giữa (vị trí thứ 4)
+        for (let slot = 0; slot < 9; slot++) {
+          if (slot === 4) {
+            const heart = document.createElement('div');
+            heart.className = 'collage-heart';
+            heart.setAttribute('aria-hidden', 'true');
+            heart.textContent = '💖';
+            byeCollage.appendChild(heart);
+            continue;
+          }
+
+          const photoIndex = slot < 4 ? slot : slot - 1;
+          const src = eightPhotos[photoIndex] || '';
+
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'polaroid-item';
+          item.style.setProperty('--tilt', tilts[photoIndex] || '0deg');
+          item.setAttribute('aria-label', `Phóng to ảnh kỷ niệm ${photoIndex + 1} trong thiệp`);
+
+          const frame = document.createElement('span');
+          frame.className = 'polaroid-frame';
+
+          if (src) {
+            const img = document.createElement('img');
+            img.alt = `Ảnh kỷ niệm ${photoIndex + 1}`;
+            img.draggable = false;
+            img.addEventListener('error', () => {
+              frame.innerHTML = '<span class="photo-fallback" aria-hidden="true">💗</span>';
+            }, { once: true });
+            img.src = src;
+            frame.appendChild(img);
+          } else {
+            frame.innerHTML = '<span class="photo-fallback" aria-hidden="true">💗</span>';
+          }
+
+          const sticker = document.createElement('span');
+          sticker.className = 'polaroid-sticker';
+          sticker.setAttribute('aria-hidden', 'true');
+          sticker.textContent = stickers[photoIndex] || '💗';
+
+          item.appendChild(frame);
+          item.appendChild(sticker);
+
+          // Chạm vào ảnh trong thiệp để phóng to ngắm rõ trong ~2 giây
+          let popTimer = null;
+          item.addEventListener('click', () => {
+            const currentlyPopped = byeCollage.querySelector('.polaroid-item.is-popped');
+            if (currentlyPopped && currentlyPopped !== item) {
+              currentlyPopped.classList.remove('is-popped');
+            }
+            item.classList.add('is-popped');
+            if (popTimer) window.clearTimeout(popTimer);
+            popTimer = window.setTimeout(() => {
+              item.classList.remove('is-popped');
+            }, 2000);
+          });
+
+          byeCollage.appendChild(item);
+        }
+      }
+
+      function showByeCard() {
+        if (byeStepTimer !== null) {
+          window.clearTimeout(byeStepTimer);
+        }
+        // Bước 1: Cho thẻ lời chúc mờ dần và biến mất trước
+        mainScreen.classList.add('is-hiding-wish');
+
+        // Bước 2: Sau khi lời chúc đã biến mất hẳn (~1.15s), thiệp treo dây mới rớt xuống
+        const waitFadeMs = prefersReducedMotion ? 400 : 1150;
+        byeStepTimer = window.setTimeout(() => {
+          mainScreen.classList.add('show-bye');
+          byeLayer.setAttribute('aria-hidden', 'false');
+          reopenByeBtn.classList.add('is-available');
+        }, waitFadeMs);
+      }
+
+      function hideByeCard() {
+        if (byeStepTimer !== null) {
+          window.clearTimeout(byeStepTimer);
+        }
+        // Thu thiệp treo dây lên trước rồi mới hiện lại lời chúc đêm nay
+        mainScreen.classList.remove('show-bye');
+        byeLayer.setAttribute('aria-hidden', 'true');
+
+        const waitHideMs = prefersReducedMotion ? 200 : 520;
+        byeStepTimer = window.setTimeout(() => {
+          mainScreen.classList.remove('is-hiding-wish');
+        }, waitHideMs);
+      }
+
+      function scheduleByeCard() {
+        if (byeCardTimer !== null) {
+          window.clearTimeout(byeCardTimer);
+        }
+        const delay = typeof BYE_CARD_DELAY_MS === 'number' && BYE_CARD_DELAY_MS >= 0
+          ? BYE_CARD_DELAY_MS
+          : 2000;
+        byeCardTimer = window.setTimeout(showByeCard, delay);
+      }
+
+      byeBackBtn.addEventListener('click', hideByeCard);
+      reopenByeBtn.addEventListener('click', showByeCard);
+
       function startTypewriter(nowMs) {
         if (prefersReducedMotion) {
           wishTextEl.textContent = tonight.wish;
           wishCursor.classList.add('is-done');
+          scheduleByeCard();
           return;
         }
 
@@ -1492,6 +2230,8 @@
         if (typewriterIndex >= wishChars.length) {
           typewriterRunning = false;
           window.setTimeout(() => wishCursor.classList.add('is-done'), 1400);
+          // Đã chạy xong hết chữ -> hẹn 2 giây sau cho thiệp tạm biệt 8 ảnh rớt xuống
+          scheduleByeCard();
           return;
         }
 
@@ -1513,11 +2253,12 @@
         hasOpened = true;
         moonBtn.disabled = true;
 
-        // Phát nhạc nền ngay trong thao tác chạm mặt trăng để tương thích mọi điện thoại
-        startBgMusic();
+        // Mở khóa âm thanh ngầm trên điện thoại nhưng chưa phát nhạc lúc hoa đang nở
+        primeBgMusicSilently();
 
         if (prefersReducedMotion) {
           introScreen.style.opacity = '0';
+          renderAnimatedFlowers(1, 0, true);
           flashOverlay.classList.add('is-bright');
           window.setTimeout(() => {
             introScreen.classList.add('is-hidden');
@@ -1526,20 +2267,19 @@
             isMainActive = true;
             flashOverlay.classList.remove('is-bright');
             flashOverlay.classList.add('is-fading');
+            startBgMusic(true);
             startTypewriter(performance.now());
-          }, 1050);
+          }, 3000);
           return;
         }
 
-        // Bước 1: Trăng phóng to dần tràn màn hình
+        // Bước 1: Mặt trăng tan mịn và vườn hoa bung nở chuyển động trong 3 giây (chưa lên nhạc)
         introScreen.classList.add('is-opening');
+        flowerAnimStartMs = performance.now();
+        flowerAnimActive = true;
+        flashOverlay.classList.add('is-bright');
 
-        // Bước 2: Hiện hình nền đầy hoa phủ kín màn hình
-        window.setTimeout(() => {
-          flashOverlay.classList.add('is-bright');
-        }, 380);
-
-        // Bước 3: Giữ hình nền đầy hoa khoảng 1 giây rồi mờ dần sang trang chính
+        // Bước 2: Hoa bắt đầu rẽ màn mượt mà sang trang chính từ 2.85 giây
         window.setTimeout(() => {
           introScreen.classList.add('is-hidden');
           mainScreen.classList.add('is-visible');
@@ -1548,8 +2288,19 @@
 
           flashOverlay.classList.remove('is-bright');
           flashOverlay.classList.add('is-fading');
+        }, 2850);
+
+        // Bước 3: Đúng lúc vào lời chúc ngủ ngon (3 giây) mới bắt đầu lên nhạc êm ái và chạy chữ
+        window.setTimeout(() => {
+          startBgMusic(true);
           startTypewriter(performance.now());
-        }, 1500);
+        }, 3000);
+
+        // Bước 4: Dừng vẽ canvas hoa sau khi màn hoa đã tan hoàn toàn để tiết kiệm pin
+        window.setTimeout(() => {
+          flowerAnimActive = false;
+          flowerCtx.clearRect(0, 0, viewportWidth, viewportHeight);
+        }, 4500);
       }
 
       moonBtn.addEventListener('click', openMainScene);
@@ -1565,6 +2316,9 @@
         lastFrameTime = nowMs;
 
         drawSky(nowMs / 1000, dt);
+        if (flowerAnimActive) {
+          renderAnimatedFlowers((nowMs - flowerAnimStartMs) / 1000, dt, false);
+        }
         updatePhotoOrbs(nowMs, dt);
         updateTypewriter(nowMs);
 
@@ -1601,6 +2355,7 @@
           typewriterRunning = false;
           wishTextEl.textContent = tonight.wish;
           wishCursor.classList.add('is-done');
+          scheduleByeCard();
         }
         startLoop();
       });
@@ -1608,6 +2363,7 @@
       // Khởi tạo toàn bộ trang
       resizeCanvas();
       createPhotoOrbs();
+      buildByeCollage();
       startLoop();
     })();
   </script>
